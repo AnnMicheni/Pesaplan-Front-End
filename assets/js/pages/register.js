@@ -29,10 +29,11 @@ form.addEventListener("submit", async (e) => {
   try {
     await withBusy(form.querySelector('[type="submit"]'), "Creating account...", () => authApi.register(data));
     location.replace("dashboard.html");
-  } catch (err) {
+  }  catch (err) {
     showFieldErrors(form, err.fields);
-    if (!Object.keys(err.fields || {}).length) {
-      errorBox.textContent = err.message;
+    const shown = Object.keys(err.fields || {}).some((name) => form.elements[name]);
+    if (!shown) {
+      errorBox.textContent = Object.values(err.fields || {})[0] || err.message;
       errorBox.hidden = false;
     }
   }
