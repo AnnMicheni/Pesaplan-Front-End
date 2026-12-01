@@ -4,19 +4,30 @@
  */
 import { http } from "./client.js";
 import { session } from "../core/session.js";
+import { toFrontendUser, toFullName } from "./adapters.js";
+
+function startSession(result) {
+  const token = result.token ?? result.accessToken;
+  const user = toFrontendUser(result.user ?? result);
+  session.start(token, user);
+  return user;
+}
 
 export const authApi = {
   /** Returns { token, user } and starts the session. */
   async login(email, password) {
     const result = await http.post("/auth/login", { email, password });
-    session.start(result.token, result.user);
-    return result.user;
+    return startSession(result);
   },
 
   async register({ firstName, lastName, email, password }) {
-    const result = await http.post("/auth/register", { firstName, lastName, email, password });
-    session.start(result.token, result.user);
-    return result.user;
+    const result = await http.post("/auth/register", {
+      fullName: toFullName(firstName, lastName),
+      email,
+      password,
+      currencyPreference: "KES",
+    });
+    return startSession(result);
   },
 
   async logout() {

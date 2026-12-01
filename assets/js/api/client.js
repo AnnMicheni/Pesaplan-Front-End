@@ -70,7 +70,7 @@ export async function request(method, path, body) {
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, data?.message || `Request failed (${res.status})`, data?.fields || {});
+    throw new ApiError(res.status, data?.message || `Request failed (${res.status})`, data?.fields || data?.errors || {});
   }
   return data;
 }

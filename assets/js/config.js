@@ -8,7 +8,7 @@
  */
 export const API_BASE_URL = "http://localhost:8080/api";
 
-export const USE_MOCK = true;
+export const USE_MOCK = false;
 
 /** Simulated network delay for mock mode, in milliseconds. */
 export const MOCK_DELAY_MS = 250;
