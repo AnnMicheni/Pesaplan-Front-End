@@ -1,23 +1,22 @@
-/**
- * transactions.js - Epic 2 (Income and Expense Tracking).
- * Backend classes: Transaction (abstract), Income, Expense, Category.
- */
+
 import { http, query } from "./client.js";
 
 export const transactionApi = {
-  /**
-   * filters: { type: "INCOME"|"EXPENSE", categoryId, from: "YYYY-MM-DD", to, q, limit }
-   * Maps to User.filterTransactions(c, from, to).
-   */
   list(filters = {}) {
-    return http.get(`/transactions${query(filters)}`);
+    const backendFilters = {
+      type: filters.type,
+      category: filters.categoryId,
+      fromDate: filters.from,
+      toDate: filters.to,
+    };
+
+    return http.get(`/transactions${query(backendFilters)}`);
   },
 
   get(id) {
     return http.get(`/transactions/${id}`);
   },
 
-  /** { type, amount, categoryId, date, paymentMethod, description } */
   create(transaction) {
     return http.post("/transactions", transaction);
   },
@@ -32,10 +31,42 @@ export const transactionApi = {
 };
 
 export const categoryApi = {
-  /** type is optional: "INCOME" or "EXPENSE" */
-  list(type) {
-    return http.get(`/categories${query({ type })}`);
+  async list() {
+    const categories = await http.get("/transactions/categories");
+
+    return categories.map((name) => ({
+      id: name,
+      name,
+    }));
   },
 };
 
-export const PAYMENT_METHODS = ["M-PESA", "Cash", "Bank transfer", "Debit card", "Credit card"];
+export const PAYMENT_METHODS = [
+  "M-PESA",
+  "Cash",
+  "Bank transfer",
+  "Debit card",
+  "Credit card",
+];
+
+export const TRANSACTION_CATEGORIES = {
+  INCOME: [
+    "Salary",
+    "Business",
+    "Freelance",
+    "Investments",
+    "Gifts",
+    "Other",
+  ],
+  EXPENSE: [
+    "Food",
+    "Transport",
+    "Housing",
+    "Utilities",
+    "Shopping",
+    "Health",
+    "Education",
+    "Entertainment",
+    "Other",
+  ],
+};
