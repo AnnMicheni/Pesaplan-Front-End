@@ -5,7 +5,8 @@
  */
 import { initLayout } from "../components/layout.js";
 import { budgetApi } from "../api/budgets.js";
-import { categoryApi } from "../api/transactions.js";
+// import { categoryApi } from "../api/transactions.js";
+import { categoryApi } from "../api/categories.js";
 import { icon } from "../components/icons.js";
 import { statCard, progressBar, ring, emptyState, openModal, confirmDialog, toast, toastError } from "../components/ui.js";
 import { $, esc, formData } from "../utils/dom.js";
