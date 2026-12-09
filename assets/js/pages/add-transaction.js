@@ -1,91 +1,63 @@
-
 import { initLayout } from "../components/layout.js";
 import { $, esc } from "../utils/dom.js";
 import { todayIso, money } from "../utils/format.js";
 import { toast, toastError } from "../components/ui.js";
 import { transactionApi, PAYMENT_METHODS } from "../api/transactions.js";
+import { categoryApi } from "../api/categories.js";
 
 const user = await initLayout("transactions");
-
 const form = $("#tx-form");
 const editId = new URLSearchParams(location.search).get("id");
 
-const TRANSACTION_CATEGORIES = {
-  EXPENSE: [
-    "Food",
-    "Transport",
-    "Housing",
-    "Utilities",
-    "Shopping",
-    "Health",
-    "Education",
-    "Entertainment",
-    "Other",
-  ],
-  INCOME: [
-    "Salary",
-    "Business",
-    "Freelance",
-    "Investments",
-    "Gifts",
-    "Other",
-  ],
-};
+let categories = [];
 
-if (user && form) {
-  await init();
-}
+if (user && form) await init();
 
 async function init() {
   $("#currency-addon").textContent = user.currency || "KES";
 
   form.elements.paymentMethod.innerHTML =
     '<option value="">Choose account</option>' +
-    PAYMENT_METHODS.map(
-      (method) =>
-        `<option value="${esc(method)}">${esc(method)}</option>`
+    PAYMENT_METHODS.map((method) =>
+      `<option value="${esc(method)}">${esc(method)}</option>`
     ).join("");
 
   form.elements.date.value = todayIso();
   form.elements.date.max = todayIso();
 
-  fillCategories();
+  await fillCategories();
 
-  if (editId) {
-    await loadForEdit();
-  }
+  if (editId) await loadForEdit();
 
-  form.addEventListener("change", (event) => {
-    if (event.target.name === "type") {
-      fillCategories();
-    }
+  form.addEventListener("change", async (event) => {
+    if (event.target.name === "type") await fillCategories();
     updateSummary();
   });
 
   form.addEventListener("input", updateSummary);
   form.addEventListener("submit", save);
-
   updateSummary();
 }
 
-function fillCategories() {
-  const type = form.elements.type.value;
+async function fillCategories(selectedId = "") {
+  const type = form.querySelector('input[name="type"]:checked')?.value || "EXPENSE";
   const select = form.elements.categoryId;
-  const previousValue = select.value;
+  const previousValue = selectedId || select.value;
 
-  const categories = TRANSACTION_CATEGORIES[type] || [];
+  try {
+    categories = await categoryApi.list(type);
+    select.innerHTML =
+      '<option value="">Choose category</option>' +
+      categories.map((category) =>
+        `<option value="${Number(category.id)}">${esc(category.name)}</option>`
+      ).join("");
 
-  select.innerHTML =
-    '<option value="">Choose category</option>' +
-    categories
-      .map(
-        (category) =>
-          `<option value="${esc(category)}">${esc(category)}</option>`
-      )
-      .join("");
-
-  if (categories.includes(previousValue)) {
-    select.value = previousValue;
+    if (categories.some((category) => String(category.id) === String(previousValue))) {
+      select.value = String(previousValue);
+    }
+  } catch (error) {
+    select.innerHTML = '<option value="">Categories could not be loaded</option>';
+    toastError(error);
   }
 }
 
@@ -93,61 +65,29 @@ function updateSummary() {
   const data = Object.fromEntries(new FormData(form).entries());
   const currency = user.currency || "KES";
   const amount = Number(data.amount || 0);
+  const selectedCategory = categories.find((category) => String(category.id) === String(data.categoryId));
 
-  $("#sum-type").textContent =
-    data.type === "INCOME" ? "Income" : "Expense";
-
-  $("#sum-type").className =
-    `badge ${data.type === "INCOME" ? "success" : "danger"}`;
-
+  $("#sum-type").textContent = data.type === "INCOME" ? "Income" : "Expense";
+  $("#sum-type").className = `badge ${data.type === "INCOME" ? "success" : "danger"}`;
   $("#sum-amount").textContent = money(amount, { currency });
-
-  $("#sum-category").textContent =
-    data.categoryId || "Not chosen";
-
-  $("#sum-method").textContent =
-    data.paymentMethod || "Not chosen";
-
-  $("#sum-date").textContent =
-    data.date || "Today";
-
-  // The backend does not currently provide a dashboard balance endpoint.
+  $("#sum-category").textContent = selectedCategory?.name || "Not chosen";
+  $("#sum-method").textContent = data.paymentMethod || "Not chosen";
+  $("#sum-date").textContent = data.date || "Today";
   $("#sum-balance").textContent = "Unavailable";
 }
 
 async function loadForEdit() {
   try {
     const transaction = await transactionApi.get(editId);
-
-    const typeInput = form.querySelector(
-      `input[name="type"][value="${transaction.type}"]`
-    );
-
-    if (typeInput) {
-      typeInput.checked = true;
-    }
+    const typeInput = form.querySelector(`input[name="type"][value="${transaction.type}"]`);
+    if (typeInput) typeInput.checked = true;
 
     form.elements.amount.value = transaction.amount;
-    form.elements.date.value =
-      transaction.transactionDate || todayIso();
+    form.elements.date.value = transaction.transactionDate || transaction.date || todayIso();
+    form.elements.description.value = transaction.description || "";
+    if (transaction.paymentMethod) form.elements.paymentMethod.value = transaction.paymentMethod;
 
-    form.elements.description.value =
-      transaction.description || "";
-
-    fillCategories();
-
-    const category = transaction.category || "";
-    const select = form.elements.categoryId;
-
-    if (
-      category &&
-      ![...select.options].some((option) => option.value === category)
-    ) {
-      select.add(new Option(category, category));
-    }
-
-    select.value = category;
-
+    await fillCategories(transaction.categoryId);
     updateSummary();
   } catch (error) {
     toastError(error);
@@ -156,14 +96,12 @@ async function loadForEdit() {
 
 async function save(event) {
   event.preventDefault();
-
   if (!form.checkValidity()) {
     form.reportValidity();
     return;
   }
 
   const data = Object.fromEntries(new FormData(form).entries());
-
   if (!data.categoryId) {
     toastError("Please choose a category.");
     return;
@@ -172,17 +110,16 @@ async function save(event) {
   const payload = {
     type: data.type,
     amount: Number(data.amount),
-    category: data.categoryId,
+    categoryId: Number(data.categoryId),
     description: data.description || "",
     transactionDate: data.date,
+    paymentMethod: data.paymentMethod,
   };
 
   const saveButton = $("#save-btn");
-
   try {
     saveButton.disabled = true;
     saveButton.textContent = "Saving...";
-
     if (editId) {
       await transactionApi.update(editId, payload);
       toast("Transaction updated successfully.");
@@ -192,12 +129,8 @@ async function save(event) {
     }
 
     setTimeout(() => {
-      window.location.href = new URL(
-        "transactions.html",
-        window.location.href
-      ).href;
+      window.location.href = new URL("transactions.html", window.location.href).href;
     }, 700);
-
   } catch (error) {
     toastError(error);
     saveButton.disabled = false;

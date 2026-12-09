@@ -1,11 +1,10 @@
-
 import { http, query } from "./client.js";
 
 export const transactionApi = {
   list(filters = {}) {
     const backendFilters = {
       type: filters.type,
-      category: filters.categoryId,
+      categoryId: filters.categoryId,
       fromDate: filters.from,
       toDate: filters.to,
     };
@@ -30,17 +29,6 @@ export const transactionApi = {
   },
 };
 
-export const categoryApi = {
-  async list() {
-    const categories = await http.get("/transactions/categories");
-
-    return categories.map((name) => ({
-      id: name,
-      name,
-    }));
-  },
-};
-
 export const PAYMENT_METHODS = [
   "M-PESA",
   "Cash",
@@ -48,25 +36,3 @@ export const PAYMENT_METHODS = [
   "Debit card",
   "Credit card",
 ];
-
-export const TRANSACTION_CATEGORIES = {
-  INCOME: [
-    "Salary",
-    "Business",
-    "Freelance",
-    "Investments",
-    "Gifts",
-    "Other",
-  ],
-  EXPENSE: [
-    "Food",
-    "Transport",
-    "Housing",
-    "Utilities",
-    "Shopping",
-    "Health",
-    "Education",
-    "Entertainment",
-    "Other",
-  ],
-};

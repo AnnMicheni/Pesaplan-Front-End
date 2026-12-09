@@ -1,6 +1,7 @@
 
 import { initLayout } from "../components/layout.js";
-import { transactionApi, categoryApi } from "../api/transactions.js";
+import { transactionApi } from "../api/transactions.js";
+import { categoryApi } from "../api/categories.js";
 import { icon } from "../components/icons.js";
 import {
   confirmDialog,
@@ -25,7 +26,10 @@ const PAGE_SIZE = 25;
 
 if (user) {
   try {
-    categories = await categoryApi.list();
+    categories = [
+      ...(await categoryApi.list("INCOME")),
+      ...(await categoryApi.list("EXPENSE")),
+    ];
     fillCategorySelect();
     readFiltersFromUrl();
 
@@ -132,7 +136,7 @@ async function load() {
       rows = rows.filter((transaction) =>
         [
           transaction.description,
-          transaction.category,
+          transaction.categoryName || transaction.category,
           transaction.type,
         ]
           .filter(Boolean)
@@ -166,10 +170,10 @@ function render() {
   body.innerHTML = list
     .map((transaction) => {
       const income = transaction.type === "INCOME";
-      const category = transaction.category || "Other";
+      const category = transaction.categoryName || transaction.category || "Other";
 
       return `<tr>
-        <td class="muted">${formatDate(transaction.transactionDate)}</td>
+        <td class="muted">${formatDate(transaction.transactionDate || transaction.date)}</td>
 
         <td>
           <div class="desc">

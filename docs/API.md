@@ -112,11 +112,13 @@ Never send the password or its hash.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/categories?type=EXPENSE` | none | Category[] (`type` optional) |
-| GET | `/transactions?type=&categoryId=&from=&to=&q=&limit=` | none | Transaction[], newest first (every filter optional) |
+| GET | `/transactions?type=&categoryId=&fromDate=&toDate=&limit=` | none | Transaction[], newest first (every filter optional). Each transaction includes `categoryId` and `categoryName`. |
 | GET | `/transactions/{id}` | none | Transaction |
-| POST | `/transactions` | `{ type, amount, categoryId, date, paymentMethod, description }` | Transaction |
+| POST | `/transactions` | `{ type, amount, categoryId, transactionDate, paymentMethod, description }` | Transaction (includes `categoryId` and `categoryName`) |
 | PUT | `/transactions/{id}` | same as POST | Transaction |
 | DELETE | `/transactions/{id}` | none | `{ ok: true }` |
+
+The frontend loads category choices from the shared `/categories?type=INCOME` and `/categories?type=EXPENSE` endpoints. It submits the selected numeric `categoryId`; it does not submit a category name. Transaction list filters use `categoryId`, `fromDate` and `toDate`. The free-text search (`q`) is applied in the browser.
 
 Validation: amount > 0, the category's type matches `type`, the date is not in the future and `description` is at most 120 characters.
 After saving an EXPENSE, run `BudgetMonitor.checkBudget(user, expense)`.
