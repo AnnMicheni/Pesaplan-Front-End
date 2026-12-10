@@ -21,7 +21,7 @@ Open `assets/js/config.js`:
 
 ```js
 export const API_BASE_URL = "http://localhost:8080/api";
-export const USE_MOCK = true;
+export const USE_MOCK = false;
 ```
 
 - `USE_MOCK = true`: every request is answered in the browser by `assets/js/api/mock/mock-server.js`, using demo data. You can build and demo every screen before the backend exists. Changes last until you close the tab.
