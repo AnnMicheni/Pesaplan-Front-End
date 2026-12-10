@@ -6,8 +6,8 @@
  *                      assets/js/api/mock/mock-server.js (no backend needed).
  * USE_MOCK = false  -> calls go to API_BASE_URL over HTTP.
  */
-export const API_BASE_URL = "http://localhost:8080/api";
-
+//export const API_BASE_URL = "http://localhost:8080/api";
+export const API_BASE_URL = "https://pesaplan-backend.onrender.com/api"
 export const USE_MOCK = false;
 
 /** Simulated network delay for mock mode, in milliseconds. */
